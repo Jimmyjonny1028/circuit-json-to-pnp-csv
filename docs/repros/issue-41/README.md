@@ -2,7 +2,16 @@
 
 ![Real JLCPCB 3D reproduction and fix with exact generated CSV](full-pipeline/jlcpcb-automatic-comparison.png)
 
-The full solution recovers a canonical authored footprint frame in Core, retains supplier CAD and optional factory assembly references separately in Circuit JSON, converts the JLCPCB bottom-side angle in the exporter, and prepares selected-part metadata in CLI fabrication exports, including prebuilt JSON.
+Core recovers a canonical authored footprint frame without changing board rotation.
+Supplier metadata preparation and angle conversion now live in
+[circuit-json-util #341](https://github.com/tscircuit/circuit-json-util/pull/341).
+The CLI prepares placement rows there, then calls `convertPickAndPlaceRowsToCsv`;
+the CSV package contains only serialization and compatibility delegates.
+No new assembly-rotation schema field is required for this correction.
+
+The captures below document the earlier integrated verification. The refactored
+pipeline preserves its exact CSV bytes and SHA-256; it does not claim a new live
+JLCPCB upload.
 
 The SOT-23 correction is automatic. The live C916374 CAD has pin 1 at `rightside_bottom`; the authored `sot23` is `leftside_top`. Their CAD difference is 180 degrees. No 180-degree offset is inserted into the design, supplier response or CSV. The supplier response has no factory assembly offset: this remains unknown and the CLI reports it. A catalog CAD frame is not proof of a factory zero for every part.
 
@@ -36,7 +45,7 @@ We also ran the actual CLI on [selected-original.circuit.json](full-pipeline/sel
 
 For JLCPCB bottom placements: `normalize(-pcb.rotation + CAD_frame_difference + known_assembly_offset)`. For top placements, retain `+pcb.rotation`. The CAD difference and separately sourced factory offset are not negated. Missing factory data does not become an explicit zero.
 
-U4 illustrates why these fields differ: Circuit JSON PCB rotation is 90°, native bottom CAD Euler z is 270°, and the correct JLCPCB CSV row is 90° after the automatically recovered 180° supplier CAD difference. Core keeps its global rotation convention; JLCPCB conversion belongs at export.
+U4 illustrates why these fields differ: Circuit JSON PCB rotation is 90°, native bottom CAD Euler z is 270°, and the correct JLCPCB CSV row is 90° after the automatically recovered 180° supplier CAD difference. Core keeps its global rotation convention; the shared utility applies JLCPCB conversion while preparing export rows.
 
 ## Review stacks and regression snapshots
 
